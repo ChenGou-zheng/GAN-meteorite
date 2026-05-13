@@ -1,0 +1,239 @@
+
+Training options:
+{
+  "num_gpus": 1,
+  "image_snapshot_ticks": 50,
+  "network_snapshot_ticks": 50,
+  "metrics": [],
+  "random_seed": 0,
+  "use_ada_aug": true,
+  "use_ada_aug_data": true,
+  "wandb_run_name": null,
+  "training_set_kwargs": {
+    "class_name": "training.dataset.ImageFolderDataset",
+    "path": "./meteorite_512",
+    "use_labels": false,
+    "max_size": 2682,
+    "xflip": true,
+    "resolution": 512
+  },
+  "data_loader_kwargs": {
+    "pin_memory": true,
+    "num_workers": 3,
+    "prefetch_factor": 2
+  },
+  "G_kwargs": {
+    "class_name": "training.networks.Generator",
+    "z_dim": 512,
+    "w_dim": 512,
+    "mapping_kwargs": {
+      "num_layers": 8
+    },
+    "synthesis_kwargs": {
+      "channel_base": 32768,
+      "channel_max": 512,
+      "num_fp16_res": 4,
+      "conv_clamp": 256
+    }
+  },
+  "D_kwargs": {
+    "class_name": "training.networks.Discriminator",
+    "block_kwargs": {},
+    "mapping_kwargs": {},
+    "epilogue_kwargs": {
+      "mbstd_group_size": 4
+    },
+    "channel_base": 32768,
+    "channel_max": 512,
+    "num_fp16_res": 4,
+    "conv_clamp": 256
+  },
+  "G_opt_kwargs": {
+    "class_name": "torch.optim.Adam",
+    "lr": 0.0005,
+    "betas": [
+      0,
+      0.99
+    ],
+    "eps": 1e-08
+  },
+  "D_opt_kwargs": {
+    "class_name": "torch.optim.Adam",
+    "lr": 0.0005,
+    "betas": [
+      0,
+      0.99
+    ],
+    "eps": 1e-08
+  },
+  "loss_kwargs": {
+    "class_name": "training.loss.StyleGAN2Loss",
+    "r1_gamma": 3.0,
+    "pl_weight": 0.5,
+    "style_mixing_prob": 0.2
+  },
+  "total_kimg": 600,
+  "batch_size": 16,
+  "batch_gpu": 16,
+  "ema_kimg": 10,
+  "ema_rampup": null,
+  "ada_target": 0.6,
+  "augment_kwargs": {
+    "class_name": "training.augment.AugmentPipe",
+    "xflip": 1,
+    "rotate90": 1,
+    "xint": 1,
+    "scale": 1,
+    "rotate": 1,
+    "aniso": 1,
+    "xfrac": 1,
+    "brightness": 1,
+    "contrast": 1,
+    "lumaflip": 1,
+    "hue": 1,
+    "saturation": 1
+  },
+  "resume_pkl": "/root/hw/asst3/training-runs/00002-meteorite_512-mirror-stylegan2-gamma10-kimg1000-batch8-ada/network-snapshot-000600.pkl",
+  "ada_kimg": 100,
+  "run_dir": "./training-runs/00003-meteorite_512-mirror-stylegan2-gamma3-kimg600-batch16-ada-resumecustom-fine"
+}
+
+Output directory:   ./training-runs/00003-meteorite_512-mirror-stylegan2-gamma3-kimg600-batch16-ada-resumecustom-fine
+Training data:      ./meteorite_512
+Training duration:  600 kimg
+Number of GPUs:     1
+Number of images:   2682
+Image resolution:   512
+Conditional model:  False
+Dataset x-flips:    True
+
+Creating output directory...
+Launching processes...
+Loading training set...
+
+Num images:  5364
+Image shape: [3, 512, 512]
+Label shape: [0]
+
+wandb: [wandb.login()] Loaded credentials for https://api.wandb.ai from /root/.netrc.
+wandb: Currently logged in as: jacob-jingming-li (jacob-jingming-li-southern-university-of-science-technology) to https://api.wandb.ai. Use `wandb login --relogin` to force relogin
+wandb: setting up run pjuos5gt
+wandb: Tracking run with wandb version 0.25.1
+wandb: Run data is saved locally in /root/hw/asst3/wandb/run-20260513_153259-pjuos5gt
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run 00003-meteorite_512-mirror-stylegan2-gamma3-kimg600-batch16-ada-resumecustom-fine
+wandb:  View project at https://wandb.ai/jacob-jingming-li-southern-university-of-science-technology/meteorite-gan
+wandb:  View run at https://wandb.ai/jacob-jingming-li-southern-university-of-science-technology/meteorite-gan/runs/pjuos5gt
+wandb: initialized run "00003-meteorite_512-mirror-stylegan2-gamma3-kimg600-batch16-ada-resumecustom-fine"
+Constructing networks...
+TF32 matmul: high, cudnn.benchmark: True
+Resuming from "/root/hw/asst3/training-runs/00002-meteorite_512-mirror-stylegan2-gamma10-kimg1000-batch8-ada/network-snapshot-000600.pkl"
+Setting up PyTorch plugin "bias_act_plugin"... Done.
+/root/hw/asst3/stylegan2-ada-pytorch/torch_utils/ops/conv2d_gradfix.py:58: UserWarning: conv2d_gradfix not supported on PyTorch 2.10.0+cu128. Falling back to torch.nn.functional.conv2d().
+  warnings.warn(f'conv2d_gradfix not supported on PyTorch {torch.__version__}. Falling back to torch.nn.functional.conv2d().')
+Setting up PyTorch plugin "upfirdn2d_plugin"... Done.
+
+Generator             Parameters  Buffers  Output shape         Datatype
+---                   ---         ---      ---                  ---     
+mapping.fc0           262656      -        [16, 512]            float32 
+mapping.fc1           262656      -        [16, 512]            float32 
+mapping.fc2           262656      -        [16, 512]            float32 
+mapping.fc3           262656      -        [16, 512]            float32 
+mapping.fc4           262656      -        [16, 512]            float32 
+mapping.fc5           262656      -        [16, 512]            float32 
+mapping.fc6           262656      -        [16, 512]            float32 
+mapping.fc7           262656      -        [16, 512]            float32 
+mapping               -           512      [16, 16, 512]        float32 
+synthesis.b4.conv1    2622465     32       [16, 512, 4, 4]      float32 
+synthesis.b4.torgb    264195      -        [16, 3, 4, 4]        float32 
+synthesis.b4:0        8192        16       [16, 512, 4, 4]      float32 
+synthesis.b4:1        -           -        [16, 512, 4, 4]      float32 
+synthesis.b8.conv0    2622465     80       [16, 512, 8, 8]      float32 
+synthesis.b8.conv1    2622465     80       [16, 512, 8, 8]      float32 
+synthesis.b8.torgb    264195      -        [16, 3, 8, 8]        float32 
+synthesis.b8:0        -           16       [16, 512, 8, 8]      float32 
+synthesis.b8:1        -           -        [16, 512, 8, 8]      float32 
+synthesis.b16.conv0   2622465     272      [16, 512, 16, 16]    float32 
+synthesis.b16.conv1   2622465     272      [16, 512, 16, 16]    float32 
+synthesis.b16.torgb   264195      -        [16, 3, 16, 16]      float32 
+synthesis.b16:0       -           16       [16, 512, 16, 16]    float32 
+synthesis.b16:1       -           -        [16, 512, 16, 16]    float32 
+synthesis.b32.conv0   2622465     1040     [16, 512, 32, 32]    float32 
+synthesis.b32.conv1   2622465     1040     [16, 512, 32, 32]    float32 
+synthesis.b32.torgb   264195      -        [16, 3, 32, 32]      float32 
+synthesis.b32:0       -           16       [16, 512, 32, 32]    float32 
+synthesis.b32:1       -           -        [16, 512, 32, 32]    float32 
+synthesis.b64.conv0   2622465     4112     [16, 512, 64, 64]    float16 
+synthesis.b64.conv1   2622465     4112     [16, 512, 64, 64]    float16 
+synthesis.b64.torgb   264195      -        [16, 3, 64, 64]      float16 
+synthesis.b64:0       -           16       [16, 512, 64, 64]    float16 
+synthesis.b64:1       -           -        [16, 512, 64, 64]    float32 
+synthesis.b128.conv0  1442561     16400    [16, 256, 128, 128]  float16 
+synthesis.b128.conv1  721409      16400    [16, 256, 128, 128]  float16 
+synthesis.b128.torgb  132099      -        [16, 3, 128, 128]    float16 
+synthesis.b128:0      -           16       [16, 256, 128, 128]  float16 
+synthesis.b128:1      -           -        [16, 256, 128, 128]  float32 
+synthesis.b256.conv0  426369      65552    [16, 128, 256, 256]  float16 
+synthesis.b256.conv1  213249      65552    [16, 128, 256, 256]  float16 
+synthesis.b256.torgb  66051       -        [16, 3, 256, 256]    float16 
+synthesis.b256:0      -           16       [16, 128, 256, 256]  float16 
+synthesis.b256:1      -           -        [16, 128, 256, 256]  float32 
+synthesis.b512.conv0  139457      262160   [16, 64, 512, 512]   float16 
+synthesis.b512.conv1  69761       262160   [16, 64, 512, 512]   float16 
+synthesis.b512.torgb  33027       -        [16, 3, 512, 512]    float16 
+synthesis.b512:0      -           16       [16, 64, 512, 512]   float16 
+synthesis.b512:1      -           -        [16, 64, 512, 512]   float32 
+---                   ---         ---      ---                  ---     
+Total                 30276583    699904   -                    -       
+
+
+Discriminator  Parameters  Buffers  Output shape         Datatype
+---            ---         ---      ---                  ---     
+b512.fromrgb   256         16       [16, 64, 512, 512]   float16 
+b512.skip      8192        16       [16, 128, 256, 256]  float16 
+b512.conv0     36928       16       [16, 64, 512, 512]   float16 
+b512.conv1     73856       16       [16, 128, 256, 256]  float16 
+b512           -           16       [16, 128, 256, 256]  float16 
+b256.skip      32768       16       [16, 256, 128, 128]  float16 
+b256.conv0     147584      16       [16, 128, 256, 256]  float16 
+b256.conv1     295168      16       [16, 256, 128, 128]  float16 
+b256           -           16       [16, 256, 128, 128]  float16 
+b128.skip      131072      16       [16, 512, 64, 64]    float16 
+b128.conv0     590080      16       [16, 256, 128, 128]  float16 
+b128.conv1     1180160     16       [16, 512, 64, 64]    float16 
+b128           -           16       [16, 512, 64, 64]    float16 
+b64.skip       262144      16       [16, 512, 32, 32]    float16 
+b64.conv0      2359808     16       [16, 512, 64, 64]    float16 
+b64.conv1      2359808     16       [16, 512, 32, 32]    float16 
+b64            -           16       [16, 512, 32, 32]    float16 
+b32.skip       262144      16       [16, 512, 16, 16]    float32 
+b32.conv0      2359808     16       [16, 512, 32, 32]    float32 
+b32.conv1      2359808     16       [16, 512, 16, 16]    float32 
+b32            -           16       [16, 512, 16, 16]    float32 
+b16.skip       262144      16       [16, 512, 8, 8]      float32 
+b16.conv0      2359808     16       [16, 512, 16, 16]    float32 
+b16.conv1      2359808     16       [16, 512, 8, 8]      float32 
+b16            -           16       [16, 512, 8, 8]      float32 
+b8.skip        262144      16       [16, 512, 4, 4]      float32 
+b8.conv0       2359808     16       [16, 512, 8, 8]      float32 
+b8.conv1       2359808     16       [16, 512, 4, 4]      float32 
+b8             -           16       [16, 512, 4, 4]      float32 
+b4.mbstd       -           -        [16, 513, 4, 4]      float32 
+b4.conv        2364416     16       [16, 512, 4, 4]      float32 
+b4.fc          4194816     -        [16, 512]            float32 
+b4.out         513         -        [16, 1]              float32 
+---            ---         ---      ---                  ---     
+Total          28982849    480      -                    -       
+
+Setting up augmentation...
+Distributing across 1 GPUs...
+Setting up training phases...
+Exporting sample images...
+Initializing logs...
+Training for 600 kimg...
+
+tick 0     kimg 0.0      time 2m 07s       sec/tick 63.7    sec/kimg 3981.26 maintenance 63.7   cpumem 3.09   gpumem 17.78  augment 0.000
+tick 1     kimg 4.0      time 7m 10s       sec/tick 295.4   sec/kimg 73.85   maintenance 7.7    cpumem 3.79   gpumem 13.34  augment 0.031
+tick 2     kimg 8.0      time 12m 10s      sec/tick 299.3   sec/kimg 74.83   maintenance 0.2    cpumem 3.79   gpumem 13.32  augment 0.054
+/usr/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 17 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

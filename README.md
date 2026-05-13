@@ -1,0 +1,592 @@
+# 陨石图像生成 — StyleGAN2-ADA 训练记录
+
+## 硬件环境
+
+| 组件 | 规格 |
+|------|------|
+| GPU | NVIDIA A30, 24 GB VRAM, Compute Capability 8.0 |
+| RAM | ~1 TB |
+| CPU | 多核 (nproc TBD) |
+| PyTorch | 2.10.0+cu128 |
+| CUDA | 12.8 (Driver 580.95.05) |
+| cuDNN | 9.1.0 |
+| OS | Linux (Docker 环境) |
+| Python | 3.12 |
+
+## 项目结构
+
+```
+asst3/
+├── meteorite/              # 原始图片 (2682张, 尺寸不一, 393MB)
+├── meteorite.zip           # 官方预处理的 512×512 训练集 (2GB)
+├── meteorite_512/          # 从 zip 解压的 512×512 PNG (2682张, 439MB)
+├── stylegan2-ada-pytorch/  # StyleGAN2-ADA 官方代码 (含自定义 CUDA 扩展)
+├── DDPM/                   # 实验课 DDPM 实现 (纯 PyTorch, 对照组)
+│   ├── models/
+│   │   ├── unet.py         # U-Net 架构 (6 层, Flash Attention)
+│   │   ├── ddpm_basic.py   # 简单 MLP 版本 (MNIST)
+│   │   └── utils.py        # DDPM Scheduler + set_seed
+│   └── diffusion_model.ipynb
+├── plan.md                 # 任务指南 (目标: 最小化 FID)
+├── train_stylegan2.py      # StyleGAN2-ADA 训练封装脚本
+├── run_train.sh            # 训练启动脚本 (setsid 分离)
+├── run_generation.py       # 图像生成脚本
+├── evaluate_fid.py         # FID 评估脚本
+├── inception_v3_google-0cc3c7bd.pth  # FID 使用的 Inception 权重
+├── training-runs/          # 训练输出目录
+└── training_output.log     # 训练 stdout 日志
+```
+
+## 数据集
+
+| 属性 | meteorite/ | meteorite.zip | meteorite_512/ |
+|------|-----------|---------------|----------------|
+| 图片数 | 2682 | 2682 | 2682 |
+| 大小 | 393 MB | 2.0 GB | 439 MB |
+| 分辨率 | 不一致 | 512×512 | 512×512 |
+| 格式 | JPEG | zip 内 JPEG | PNG (DEFLATE 压缩) |
+| 可直接训练 | ❌ (非正方形) | ✅ | ✅ |
+| 数据增强 | — | — | — |
+| xflip 后有效图片 | — | 5364 | 5364 |
+
+## 已解决的问题
+
+### 1. CUDA 扩展编译失败 → 已修复
+
+**现象：** `bias_act_plugin` 和 `upfirdn2d_plugin` 编译成功但 `importlib.import_module()` 找不到模块，导致 662,409 条 traceback warning 填满 441MB 日志。
+
+**根因：**
+1. `custom_ops.py` 调用 `torch.utils.cpp_extension.load()` 编译 `.so` 后，没有将构建目录加入 `sys.path`，导致后续的 `importlib.import_module()` 失败
+2. 编译产物缺少 RPATH，运行时找不到 `libc10.so` 等 torch 动态库
+
+**修复：**
+
+```diff
+# custom_ops.py 第 113-116 行 (新增)
++ build_dir = torch.utils.cpp_extension._get_build_directory(module_name, verbose=False)
++ if build_dir not in sys.path:
++     sys.path.insert(0, build_dir)
+  module = importlib.import_module(module_name)
+```
+
+同时设置环境变量：
+```bash
+export CUDA_HOME=/usr/local/cuda-12.8
+export LD_LIBRARY_PATH=/opt/venv/lib/python3.12/site-packages/torch/lib:$LD_LIBRARY_PATH
+```
+
+**验证：**
+```
+Setting up PyTorch plugin "bias_act_plugin"... Done.
+Setting up PyTorch plugin "upfirdn2d_plugin"... Done.
+```
+
+### 2. GPU 僵尸进程占用显存 → 已解决
+
+**现象：** 其他训练任务 (PID 166184, `03_ps_gpu_trainer.py`) 结束后 GPU 显存未释放，占用 15-20 GB。
+
+**解决：** 进程退出后 GPU 显存自动释放。通过 `nvidia-smi` 确认 0 MiB 占用。
+
+### 3. Shell timeout 误杀训练进程 → 已解决
+
+**现象：** `nohup ... &` 启动的训练进程在 shell timeout 后被 SIGTERM 杀死。
+
+**解决：** 使用 `setsid` 启动，将训练进程移至独立进程组和会话，完全隔离。
+
+```bash
+setsid /root/hw/asst3/run_train.sh > training_output.log 2>&1 &
+```
+
+### 4. 图片尺寸不一致无法直接使用目录 → 已解决
+
+**现象：** `meteorite/` 目录原始图片尺寸不统一 (400×300 ~ 3264×2448)，`ImageFolderDataset` 报 `AssertionError: image_shape[1] == image_shape[2]`。
+
+**解决：** 从 `meteorite.zip` 解压出已 resize 的 512×512 图片到 `meteorite_512/`，可直接作为 `ImageFolderDataset` 路径使用。
+
+### 5. `--batch-gpu` 参数不存在 → 已确认
+
+**现象：** `plan.md` 建议使用 `--batch-gpu=8`，但此版本 `train.py` 无此参数。
+
+**结论：** 该版本 `train.py` 仅接受 `--batch`，`batch_gpu` 由 `batch // num_gpus` 自动计算（单 GPU 时相等）。
+
+### 6. PyTorch 2.10 betas 类型检查更严格 → 已绕过
+
+**现象：** `betas=(0, 0.99)` 触发 `ValueError: betas must be either both floats or both Tensors`。
+
+**影响：** 仅影响手动 profiling 脚本。`train.py` 中 betas 从 JSON 解析而来（自动为 float），训练本身不受影响。
+
+## 未解决的瓶颈: 训练速度
+
+### 速度基准测试汇总
+
+| 配置 | sec/tick | sec/kimg | K img/sec | ETA (5000 kimg) |
+|------|----------|----------|-----------|------------------|
+| batch=4 + zip + ada | 383 | 95.7 | 0.013 | ~133h |
+| batch=8 + zip + ada | — | — | — | OOM (僵尸进程) |
+| batch=16 + zip + ada + workers=3 | 294 | 73.4 | 0.017 | **~117h** |
+| batch=16 + dir + ada + workers=2 | 294 | 73.6 | 0.017 | ~117h |
+| batch=16 + dir + noaug + workers=0 | 280 | 69.9 | 0.018 | ~117h |
+| batch=16 + dir + preloaded + workers=2 | 294 | 73.4 | 0.017 | ~117h |
+| batch=24 + dir + ada | 317 | 79.0 | 0.016 | ~143h (VRAM 紧张) |
+
+### 每 batch 耗时分解
+
+| 阶段 | 耗时 (ms/batch) | 占比 |
+|------|-----------------|------|
+| GPU 计算 (G+D 正反向 + 正则化) | 2.2 | 0.2% |
+| 数据加载 (裸测 877 img/s) | ~18 | 1.5% |
+| ADA 增强 | 可忽略 (~5% 整体) | — |
+| **Python 训练循环开销** | **~1154** | **98.3%** |
+
+### 排除的疑点
+
+| 怀疑点 | 测试方法 | 结论 |
+|--------|----------|------|
+| JPEG 解码慢 | 预加载 MemoryCachedDataset | ❌ 无改善 |
+| 多进程通信开销 | num_workers=0/2/3 | ❌ 无差异 |
+| ADA 增强计算 | --aug=noaug 对比 | ❌ 仅 5% 差异 |
+| zip 文件 I/O | 目录 vs zip 对比 | ❌ 无差异 |
+| batch 太小 | batch=24 | ❌ 更慢 (VRAM 压力) |
+| CUDA 插件问题 | 强制 ref 实现 | 测试未完成 (插件编译已修复) |
+| pyspng PNG 解码 | 对比 PIL 速度 | ✅ 2.7ms/img, 已自动使用 |
+
+### 速度结论
+
+训练每 batch 耗时约 1174ms，其中 GPU 实际计算仅 2.2ms (0.2%)。**瓶颈不在 GPU、不在 I/O、不在数据解码，而在 PyTorch 2.10 环境下 StyleGAN2-ADA 训练循环的 Python 层开销**（autograd 图构建、optimizer step、CUDA 同步、G_ema 更新等累积开销）。
+
+### torch.compile 加速尝试 ❌
+
+**尝试 1**: `mode="reduce-overhead"` (CUDA graph) + 编译 `G.mapping`, `G.synthesis`, `D`
+- 结果: 大规模 recompilation (`recompile_limit=8` 触发)，无法完成一个 tick
+- 原因: 自定义 CUDA 扩展 (`bias_act`/`upfirdn2d`) 不可 trace; `style_mixing` 随机 cutoff + `pl_batch_shrink` 触发 shape 变化 → 重编译
+
+**尝试 2**: `mode="default"` + `fullgraph=False` + `dynamic=True` + `recompile_limit=128`
+- 结果: 50+ 次重编译，`RuntimeError: One of the differentiated Tensors does not require grad`
+- 原因: `torch.autograd.grad()` (路径长度 + R1 正则化) 创建的二阶图与 compile 不兼容
+
+**尝试 3**: 强制纯 PyTorch ref 路径 (`FORCE_REF=True`) + `mode="default"`
+- 编译成功：0 次 recompile，warmup 正常，训练顺利
+- **速度: 104-105 sec/kimg** (vs 基线 70 → **慢 50%**)
+- 结论: ref 路径 ("slow reference") 每操作比手写 CUDA 核慢 3-5x，compile 图融合无法弥补
+
+### 三次 compile 覆盤
+
+| # | 方案 | 编译 | 速度 vs 基线 | 阻塞点 |
+|---|------|------|-------------|--------|
+| 1 | CUDA 插件 + reduce-overhead | ❌ | — | `autograd.Function` opaque 边界 |
+| 2 | CUDA 插件 + default/dynamic | ❌ | — | `autograd.grad` 二阶梯度 |
+| 3 | **FORCE_REF + default** | ✅ | **+50% slower** | ref 路径本身慢 |
+| — | **CUDA 插件无 compile** | — | **70 sec/kimg** (基线) | Python 循环开销仍在 |
+
+三次 torch.compile 实验中，唯一成功的一次（FORCE_REF + mode=default）验证了关键假设是错误的：
+
+**核心结论**: StyleGAN2-ADA 的 Python 训练循环开销 (~1172ms/batch) **不在自定义 CUDA 扩展中**。手写 CUDA 核本身就是最优实现, 说明 bias_act.cu / upfirdn2d.cu 本身就是高度优化的实现。剩余的 Python overhead (optimizer step、G_ema 更新、CUDA 同步、autograd 图管理) 是 PyTorch 框架级开销，`torch.compile` 无法消除。
+
+|方案	     |sec/kimg	| 编译状态	|结果|
+|---------|----------|----------|------|
+|CUDA 插件 (基线)	|                  70.0	|-|	最佳|
+|FORCE_REF + compile mode=default|	104.5	|✅ |+50% 更慢|
+|FORCE_REF + compile batch=16	|     104.3	|✅	|+49% 更慢|
+
+
+
+### TF32 + cudnn.benchmark ✅ (+4.5%)
+
+```python
+torch.set_float32_matmul_precision('high')
+torch.backends.cudnn.benchmark = True
+```
+
+| 配置 | sec/tick | sec/kimg | ETA |
+|------|----------|----------|-----|
+| 无优化 | 294 | 73.4 | 117h |
+| **+ TF32/cudnn** | **280** | **70.0** | **111h** |
+
+### 最终 batch 耗时分布
+
+| 阶段 | 耗时 | 占比 |
+|------|------|------|
+| GPU 计算 | 2.2ms | 0.2% |
+| 数据加载 | ~18ms | 1.5% |
+| Python 训练循环 | ~1172ms | 98.3% |
+
+### 原有的加速策略
+
+| 方案 | 原理 | 预估 | 风险 |
+|------|------|------|------|
+| A: 降分辨率到 256 | 像素数 1/4 | 30-40h | 生成图需 upscale, FID 偏高 |
+| B: 减少 kimg 到 1500 | 少训练 70% | ~35h | 可能欠拟合 |
+| **C: FFHQ 迁移学习** | `--resume=ffhq512` | **4-10h** | 人脸→陨石域差异, 需验证 |
+| D: torch.compile() JIT | 消除 Python overhead | 未知 | 代码兼容风险 |
+
+### 384 分辨率 + 加大批次：以 batch 摊薄 Python 开销
+
+**核心洞察**: 降分辨率不是为了减少 GPU 计算（GPU 仅占 0.3%），而是为了在同样 VRAM 内容纳更大的 batch，摊薄 1172ms/batch 的固定 Python overhead。
+
+**重要约束**: StyleGAN2 的 progressive synthesis 要求分辨率必须是 2 的幂 (4, 8, 16, 32, 64, **128**, **256**, 512, 1024)。384 不是 2 的幂 → 不可用。
+
+#### VRAM 估算与实测
+
+| batch | 预估稳态 | 实测峰值 | 结果 |
+|-------|---------|---------|------|
+| 48 (noaug) | ~14GB | 20.5GB | ✅ 通过, sec/kimg=**44.4** |
+| 48 (Ada aug) | ~15GB | **20.8GB** | ✅ 通过, sec/kimg=**45.5** |
+| 56 (noaug) | ~16GB | **23.4GB** | ❌ OOM |
+| 64 (noaug) | ~18GB | — | ❌ OOM |
+| 80 (noaug) | ~22GB | — | ❌ OOM |
+
+**结论**: 256×256, batch=48 是最优配置。固定开销（模型参数 + 优化器 + 缓冲区）约 5-6GB 不随分辨率缩放，实际 per-image VRAM 降低因子仅 ~0.46x（非理论的 0.25x）。
+
+#### 速度对比
+
+| 配置 | sec/kimg | ETA (5000 kimg) | 加速 |
+|------|----------|------------------|------|
+| 512, batch=16 | 70.0 | 111h | 基准 |
+| **256, batch=48** | **45.5** | **63h** | **43% faster** |
+
+batch=56 结论：通过但变慢。
+
+| batch | sec/kimg | per-batch | VRAM   | ETA |
+|-------|----------|-----------|--------|-----|
+| 48    | 45.5     | 2.17s     | 20.8GB | 63h |
+| 56    | 51.6     | 2.87s     | 23.0GB | 72h |
+
+### 实验步骤
+
+Phase 1: meteorite_256/ 数据集创建 (2682×256×256 PNG)
+Phase 2: 批量验证 batch=48, 56, 64 (batch=48 最优, 56 以上 OOM)
+Phase 3: 正式训练: batch=48 + kimg=5000 + --aug=ada
+
+## 训练配置 (最终)
+
+```bash
+run_train_256.sh:
+  --outdir=./training-runs
+  --data=./meteorite_256      # 256×256 PNG 目录
+  --gpus=1
+  --cfg=stylegan2
+  --aug=ada
+  --mirror=1
+  --batch=48                  # 最优 (VRAM 20.1GB 稳态)
+  --gamma=10
+  --kimg=5000
+  --snap=50
+  --metrics=none
+```
+
+环境变量:
+```bash
+CUDA_HOME=/usr/local/cuda-12.8
+LD_LIBRARY_PATH=/opt/venv/lib/python3.12/site-packages/torch/lib
+PYTHONUNBUFFERED=1
+```
+
+数据集类: `ImageFolderDataset` (默认)
+数据加载: num_workers=3, prefetch_factor=2, pin_memory=True
+加速优化: TF32 + cudnn.benchmark (training_loop.py 自动启用)
+
+## 训练伪影 (过训练崩溃)
+
+### 现象
+
+训练运行 39h 到达 kimg=3822 后，生成图像出现严重伪影:
+
+| 阶段 | kimg | 现象 |
+|------|------|------|
+| 黄金期 | 400-1200 | 边缘清晰，纹理真实 ✅ |
+| 退化开始 | 1400+ | 石头边缘模糊 ⚠️ |
+| 严重伪影 | 2200+ | 蓝色网格 (bias_act 权重爆炸)、黄色光斑 (高频纹理崩溃) |
+
+Loss 趋势:
+```
+kimg=0:   G=1.31  D=1.47  p=0.000
+kimg=4:   G=8.36  D=0.78  p=0.0035  (ADA 启动)
+kimg=8:   G=6.89  D=0.28  p=0.0108  (D 过强)
+...
+kimg=3822: G=0.93  D=1.62  p=0.000  (D 过拟合，augment 已归零)
+```
+
+### 根因分析
+
+**不是模式坍缩 (Mode Collapse)**——否则图像会单调重复而非出现规律性网格/光斑。
+
+实际是 **过训练参数饱和 (Over-training Parameter Saturation)**：
+
+1. **数据集只有 2682 张**，每 epoch 约 5364 张 (含 xflip)
+2. 训练 3822 kimg = 712 epochs——同等图片被 D 看过 700 次
+3. D 早就记住了所有训练图片 → `augment_p` 降到 0 → ADA 不再有效
+4. G 在 D 的 "完美判别" 下梯度爆炸 → `bias_act` 权重溢出 → 蓝色网格
+5. 路径长度正则化 (PL) + 风格混合在后期加剧参数振荡
+
+### 修复策略
+
+| 参数 | 原值 | 新值 | 原因 |
+|------|------|------|------|
+| `--gamma` (R1 reg) | 10 | **3** | 降低正则化强度 → 减少高频伪影 |
+| `pl_weight` | 2 | **0.5** | 防路径长度正则化导致参数爆炸 |
+| `style_mixing_prob` | 0.9 | **0.2** | 减少风格混合 → 稳定纹理生成 |
+| `learning_rate` | 0.002 | **0.0005** | 微调阶段降 LR 防过冲 |
+| 起手 checkpoint | — | **kimg=1008** | 从最佳质量点续训 |
+| 续训量 | — | **1000 kimg** | 只续 1000kimg，避免再次过训练 |
+
+### 可用 checkpoint
+
+```
+network-snapshot-000201.pkl  (201 kimg)
+network-snapshot-000403.pkl  (403 kimg)
+network-snapshot-000604.pkl  (604 kimg)
+network-snapshot-000806.pkl  (806 kimg)
+network-snapshot-001008.pkl  (1008 kimg) ← 推荐
+network-snapshot-001209.pkl  (1209 kimg) ← 备选
+network-snapshot-001411.pkl  (1411 kimg) ⚠️ 开始退化
+```
+
+### 续训命令
+
+```bash
+# 从 1008 kimg checkpoint 续训, 用抗过拟合参数
+setsid python -u stylegan2-ada-pytorch/train.py \
+    --outdir=./training-runs \
+    --data=./meteorite_256 \
+    --gpus=1 --cfg=stylegan2 --aug=ada --mirror=1 \
+    --batch=48 --gamma=3 --kimg=2000 --snap=50 \
+    --resume=training-runs/00000-*/network-snapshot-001008.pkl \
+    --metrics=none \
+    > training_output_resume.log 2>&1 &
+```
+
+`train.py` 中新增的逻辑:
+- 若 `--resume` 生效: `pl_weight` → 0.5, `style_mixing_prob` → 0.2, `lr` → 0.0005
+
+## kimg 与 epoch
+
+- **kimg** = kilo(千) images = 模型见过的图片数量 (以千为单位)
+- 1 kimg = 1000 张图片经过判别器
+- 5000 kimg = 5,000,000 张图片
+
+| kimg | 对应 epoch (xflip 后 5364 张) |
+|------|-------------------------------|
+| 1000 | 186 |
+| 2000 | 373 |
+| 3000 | 559 |
+| 5000 | **932** |
+
+StyleGAN2-ADA 推荐: 小数据集 (<5k) 5000-10000 kimg; 迁移学习 500-2000 kimg。
+
+## 图片生成 & FID 评估
+
+训练完成后:
+
+```bash
+# 生成 1000 张图片
+python run_generation.py
+
+# 评估 FID (需要有 generated_pictures/ 和 meteorite/ 目录)
+python evaluate_fid.py
+```
+
+## 关键代码修改
+
+### `stylegan2-ada-pytorch/torch_utils/custom_ops.py`
+
+第 9-10 行: 添加 `import sys`
+第 113-116 行: 新增 build_dir 加入 sys.path
+
+### `stylegan2-ada-pytorch/training/dataset.py`
+
+第 236-262 行: 新增 `MemoryCachedDataset` 类（全部图片预加载到 numpy 数组）(2GB 内存占用)
+
+### `stylegan2-ada-pytorch/train.py`
+
+第 107 行: `class_name` → `MemoryCachedDataset`
+第 108 行: `num_workers=2`
+
+## DDPM (扩散模型) 方案分析
+
+### 代码来源
+
+`./DDPM/` 目录包含实验课的 DDPM 实现，纯 PyTorch，结构如下：
+
+```
+DDPM/
+├── diffusion_model.ipynb    # Jupyter notebook (MNIST demo)
+└── models/
+    ├── ddpm_basic.py         # 简单 MLP 版本 (MNIST 28×28)
+    ├── unet.py               # U-Net (6 层, 含 Flash Attention)
+    └── utils.py              # DDPM Scheduler, set_seed
+```
+
+### U-Net 架构细节
+
+```
+输入: [B, 3, H, H]
+浅层卷积: Conv(3→64)
+
+下采样路径 (3 层):
+  Layer1: ResBlock×2 + Conv(64→128, stride=2)    [B, 64,  H,   H  ]
+  Layer2: ResBlock×2 + Attention + Conv(128→256)  [B, 128, H/2, H/2]
+  Layer3: ResBlock×2 + Conv(256→512)              [B, 256, H/4, H/4]
+
+上采样路径 (3 层):
+  Layer4: ConvTranspose(512→256) + ResBlock×2     [B, 512, H/8, H/8] ← bottleneck
+  Layer5: ConvTranspose(256→128) + ResBlock×2      [B, 256, H/4, H/4]
+  Layer6: ConvTranspose(128→64) + ResBlock×2       [B, 128, H/2, H/2]
+
+输出: Conv→ReLU→Conv → [B, 3, H, H]
+```
+
+参数量约 30-50M，使用 `F.scaled_dot_product_attention` (Flash Attention)。**零自定义 CUDA 扩展**，与 `torch.compile` 完全兼容。
+
+### 依赖
+
+```
+torch, einops, timm (ModelEmaV3), numpy, tqdm
+```
+
+全部纯 Python，`pip install` 即可。
+
+### 512×512 适配分析
+
+#### 可行性矩阵
+
+| 分辨率 | 最深激活图 | 注意力 token 数 | 内存 (batch=4) | 每步时间 | 收敛时间 | 可行? |
+|--------|-----------|----------------|---------------|---------|---------|--------|
+| 28×28 (MNIST) | 7×7 | 49 | ~0.5 GB | ~0.05s | ~2h | ✅ |
+| 64×64 | 16×16 | 256 | ~2 GB | ~0.1s | ~4h | ✅ |
+| 128×128 | 32×32 | 1024 | ~6 GB | ~0.3s | ~12h | ✅ |
+| 256×256 | 64×64 | 4096 | ~14 GB | ~0.6s | ~48h | ⚠️ 可行 |
+| **512×512** | **128×128** | **16384** | **~22 GB** | **~2s** | **~185h** | ❌ 不现实 |
+
+#### 512×512 不可行的三大原因
+
+**1. 注意力 O(n²) 爆炸**
+
+在 Layer2 (128×128 特征图): 16,384² 个 token 对 × 8 注意力头 = **2.1B 次浮点运算** (每层)。512×512 下的 Flash Attention 理论上可处理，但内存碎片和 batch 限制使训练极不稳定。
+
+**2. DDPM 1000 步扩散 = 训练步数膨胀**
+
+```
+每 epoch 训练步数 = (2682 张 / batch=4) × 1000 时间步采样
+                 = 670 × 1000 需要? 实际不是这样算的
+
+DDPM 训练: 每步随机采 t~U(0,1000), 损失 = ||ε - ε_θ(x_t, t)||²
+→ 不限时间步, 而是步数 = epochs × (2682 / batch)
+→ 通常需要 500K-1M total steps
+
+估算: 500K steps × 2s/step = 278h ≈ 12 天
+```
+
+**3. 批量太小、梯度噪声大**
+
+batch=4 在 512 分辨率下每步 2s。batch=4 在 24GB 内是极限，梯度估计噪声极大，收敛需要更多步。
+
+### 推荐使用方式：路线对比实验
+
+DDPM 适合在 **128×128** 或 **256×256** 分辨率下作为 **对照组**：
+
+| 用途 | 分辨率 | 步骤 |
+|------|--------|------|
+| **对照组 A** | 128×128 | 训练 DDPM (~12h) → 采样 → 超分到 512 → 评估 FID |
+| **对照组 B** | 256×256 | 训练 DDPM (~48h) → 采样 → 超分到 512 → 评估 FID |
+| **主方案** | 512×512 | StyleGAN2-ADA (~111h) → 直接生成 → 评估 FID |
+
+### DDPM 128×128 适配清单
+
+需要修改的文件和具体内容:
+
+| 文件 | 修改 | 说明 |
+|------|------|------|
+| `unet.py:88` | `input_channels=3, output_channels=3` | RGB 图 |
+| `unet.py:88` | `Channels=[32,64,128,256,256,128]` | 减半参数，4x 加速 |
+| `unet.py:89` | `Attentions=[False,False,False,False,False,False]` | 关闭注意力 (小图不需要) |
+| 新建 `dataset.py` | ImageFolder 加载 128×128 图片 | 类似 StyleGAN2-ADA 的数据加载 |
+| 新建 `train.py` | 训练循环 + EMA + 保存 checkpoint | 替代 notebook |
+| 新建 `sample.py` | 生成 1000 张图片 | DDIM 采样加速 |
+
+## 待办
+
+- [x] 制作 meteorite_256/ 数据集 (2682×256×256 PNG)
+- [x] 批量验证 batch=48→56→64 (48 最优, 56 OOM)
+- [ ] 启动正式训练 (`run_train_256.sh` + setsid)
+- [ ] 训练完成后用最佳 snapshot 生成 1000 张图片
+- [ ] DDPM 128×128 对照组训练 (~12h)
+- [ ] 运行 `evaluate_fid.py`
+- [ ] 制作九宫格可视化
+- [ ] 撰写 report.pdf (含方法对比分析)
+
+## 训练方式
+
+重启流程：无额外操作
+训练中断后重启不需要特殊处理，因为：
+
+- checkpoint 存在且有价值（如 kimg>500 的 .pkl, 用 --resume=<path>.pkl 续训
+- 无 checkpoint 或仅初始快照（当前情况）: 当前 network-snapshot-000000.pkl 是 kimg=0 的初始模型（相当于 torch.randn 权重），续训它等于重来。GPU 已清零，代码已回退最优配置，直接启动即可。
+
+# 确认进程存活
+ps aux | grep train.py | grep -v grep | awk '{print $2, $10}'
+# 查看最新 tick
+tail -1 training-runs/00000-*/stats.jsonl | python3 -c "
+import sys,json; d=json.load(sys.stdin)
+k=d['Progress/kimg']['mean']; h=d['Timing/total_hours']['mean']
+print(f'tick={d[\"Progress/tick\"][\"mean\"]:.0f} kimg={k:.1f} s/k={d[\"Timing/sec_per_kimg\"][\"mean\"]:.0f} ETA={5000/k*h:.0f}h VRAM={d[\"Resources/peak_gpu_mem_gb\"][\"mean\"]:.1f}GB')
+"
+
+chmod +x run_train_256.sh
+source
+setsid ./run_train_256.sh > training_output.log 2>&1 &
+
+已修复。加了 PYTORCH_ALLOC_CONF=expandable_segments:True——之前 23.02GB 中 4.93GB 是碎片浪费（"reserved but unallocated"），这个参数让分配器用弹性段替代固定块，消除碎片。
+
+---
+
+两个 checkpoint 都已存在，使用 stylegan2-ada-pytorch/generate.py 各生成 1000 张图片（seeds 0-999）：
+Round 00000, kimg=000604:
+python stylegan2-ada-pytorch/generate.py \
+    --network=training-runs/00000-meteorite_256-mirror-stylegan2-gamma10-kimg5000-batch48-ada/network-snapshot-000604.pkl \
+    --seeds=0-999 \
+    --outdir=./generated_pictures_round0_000604 \
+    --trunc=0.7
+Round 00001, kimg=001008:
+python stylegan2-ada-pytorch/generate.py \
+    --network=training-runs/00001-meteorite_256-mirror-stylegan2-gamma3-kimg2000-batch48-ada-resumecustom-fine/network-snapshot-001008.pkl \
+    --seeds=0-999 \
+    --outdir=./generated_pictures_round1_001008 \
+    --trunc=0.7
+---
+Step 2: 评估 FID
+用 evaluate_fid.py 分别对两组生成图片与 meteorite/ 真实图片计算 FID：
+# Round 00000-000604
+python evaluate_fid.py \
+    --real-dir=./meteorite \
+    --generated-dir=./generated/generated_pictures_round0_000604 \
+    --output-dir=./evaluation_results/round0_000604
+# Round 00001-001008
+python evaluate_fid.py \
+    --real-dir=./meteorite \
+    --generated-dir=./generated/generated_pictures_round1_001008 \
+    --output-dir=./evaluation_results/round1_001008
+---
+### 输出
+结果会保存在：
+- `evaluation_results/round0_000604/fid_metrics.json` — FID 值 + 图片数量
+- `evaluation_results/round1_001008/fid_metrics.json` — FID 值 + 图片数量
+---
+注意事项
+- 设备默认 auto（有 GPU 用 GPU，无则用 CPU）；如需指定可加 --device cuda
+- --trunc=0.7 是生成质量的常用截断值，可按需调整
+- 真实图片目录 meteorite/ 有 2682 张，评估脚本默认全用
+
+512 × 512 分辨率下 batch =16 应该好一点? batch = 8 实在是太慢了.
+
+
+python stylegan2-ada-pytorch/generate.py \
+    --network=training-runs/00002-meteorite_512-mirror-stylegan2-gamma10-kimg1000-batch8-ada/network-snapshot-000600.pkl \
+    --seeds=0-999 \
+    --outdir=./generated/generated_pictures_round2_000600 \
+    --trunc=0.7
+
+
+python evaluate_fid.py \
+    --real-dir=./meteorite \
+    --generated-dir=./generated/generated_pictures_round2_000400 \
+    --output-dir=./evaluation_results/round2_000400

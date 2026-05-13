@@ -1,0 +1,16 @@
+# dataset
+meteorite.zip
+meteorite/
+meteorite_384/
+meteorite_256/
+meteorite_512/
+Assignment3.zip
+meteorite_centered/
+
+# log
+training-runs/
+training_output.log
+generated/
+wandb/
+evaluation_results/
+DDPM/

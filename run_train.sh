@@ -1,0 +1,18 @@
+#!/bin/bash
+source /opt/venv/bin/activate
+export CUDA_HOME=/usr/local/cuda-12.8
+export LD_LIBRARY_PATH=/opt/venv/lib/python3.12/site-packages/torch/lib:$LD_LIBRARY_PATH
+export PYTHONUNBUFFERED=1
+
+exec python -u stylegan2-ada-pytorch/train.py \
+    --outdir=./training-runs \
+    --data=./meteorite_512 \
+    --gpus=1 \
+    --cfg=stylegan2 \
+    --aug=ada \
+    --mirror=1 \
+    --batch=16 \
+    --gamma=10 \
+    --kimg=5000 \
+    --snap=50 \
+    --metrics=none
