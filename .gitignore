@@ -41,3 +41,9 @@ my-autoresearch/
 
 # System
 .DS_Store
+# Large model/data files (>100 MB, must use LFS or not commit)
+*.pth
+*.pkl
+meteorite.zip
+Assignment3.zip
+output.zip
