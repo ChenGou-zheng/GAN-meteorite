@@ -1,0 +1,24 @@
+[project]
+name = "meteorite-gan"
+version = "1.0.0"
+description = "StyleGAN2-ADA meteorite image generation"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.0",
+    "torchvision>=0.15",
+    "numpy>=1.24",
+    "pillow>=10.0",
+    "scipy>=1.10",
+    "click>=8.0",
+    "tqdm>=4.60",
+    "matplotlib>=3.5",
+    "scikit-image>=0.19",
+]
+
+[project.scripts]
+resize = "scripts.resize:main"
+center = "scripts.center_meteorite:main"
+train = "stylegan2-ada-pytorch.train:main"
+
+[tool.uv]
+dev-dependencies = []

@@ -1,0 +1,132 @@
+======================================================================
+METEORITE GAN PROJECT — EXPERIMENT RECORDS
+Generated: 2026-05-17 18:49
+======================================================================
+
+=== EXPERIMENT SCRIPTS ===
+
+  __init__.py                                          0 B  05-17 18:26
+  avg_and_sweep.py                                 4,511 B  05-17 10:09
+  eval_all_checkpoints.py                          3,551 B  05-14 11:18
+  eval_finetune.py                                 3,437 B  05-14 19:56
+  eval_with_offset.py                              2,276 B  05-17 10:01
+  gamma05_batch16_pipeline.py                      5,091 B  05-17 10:39
+  gamma05_experiment.py                            5,719 B  05-17 09:41
+  gamma2_experiment.py                             3,743 B  05-16 21:32
+  hierarchical_grid.py                             4,890 B  05-17 16:08
+  launch_all.py                                    1,082 B  05-13 23:58
+  regenerate_and_eval.sh                             381 B  05-14 00:29
+  resize_all.sh                                      874 B  05-13 23:43
+  run_all.sh                                       1,018 B  05-13 23:54
+  run_fid_experiments.sh                           3,484 B  05-14 00:26
+  run_generation.py                                1,123 B  05-13 17:58
+  run_generation_offset.py                         5,460 B  05-13 17:58
+  run_multistep_then_fid.py                          923 B  05-14 00:29
+  run_remaining_grid.py                            3,177 B  05-17 16:36
+  sample_eval_fid.sh                               1,984 B  05-13 20:51
+  staircase_experiment.py                          7,001 B  05-14 20:32
+
+=== TRAINING RUNS ===
+
+  00000-meteorite_256-mirror-paper256-gamma10-kimg1500-ada
+    gamma=10.0, batch=64, kimg=1500, scratch
+    1 checkpoints, ~282 MB
+  00001-meteorite_256-mirror-paper256-gamma10-kimg1500-ada
+    gamma=10.0, batch=64, kimg=1500, scratch
+    8 checkpoints, ~2256 MB
+  00002-meteorite_256-mirror-paper256-gamma3-kimg400-ada-resumecustom-fine
+    gamma=3.0, batch=64, kimg=400, resume
+    0 checkpoints, ~0 MB
+  00003-meteorite_256-mirror-paper256-gamma5-kimg600-ada-resumecustom-fine
+    gamma=5.0, batch=64, kimg=600, resume
+    6 checkpoints, ~1692 MB
+  00004-meteorite_256-mirror-paper256-gamma3-kimg420-ada-resumecustom-fine
+    gamma=3.0, batch=64, kimg=420, resume
+    1 checkpoints, ~282 MB
+  00005-meteorite_256-mirror-paper256-gamma3-kimg420-ada-resumecustom-fine
+    gamma=3.0, batch=64, kimg=420, resume
+    6 checkpoints, ~1692 MB
+  00006-meteorite_256-mirror-paper256-gamma5-kimg300-batch48-ada-resumecustom-fine
+    gamma=5.0, batch=48, kimg=300, resume
+    4 checkpoints, ~1128 MB
+  00007-meteorite_256-mirror-paper256-gamma3-kimg300-batch48-ada-resumecustom-fine
+    gamma=3.0, batch=48, kimg=300, resume
+    4 checkpoints, ~1128 MB
+  00008-meteorite_256-mirror-paper256-gamma5-kimg300-batch64-ada-resumecustom-fine
+    gamma=5.0, batch=64, kimg=300, resume
+    4 checkpoints, ~1128 MB
+  00009-meteorite_256-mirror-paper256-gamma3-kimg300-batch64-ada-resumecustom-fine
+    gamma=3.0, batch=64, kimg=300, resume
+    4 checkpoints, ~1128 MB
+  00010-meteorite_256-mirror-paper256-gamma3-kimg300-batch48-ada-resumecustom-fine
+    gamma=3.0, batch=48, kimg=300, resume
+    1 checkpoints, ~282 MB
+  00011-meteorite_256-mirror-paper256-gamma3-kimg300-batch48-ada-resumecustom-fine
+    gamma=3.0, batch=48, kimg=300, resume
+    4 checkpoints, ~1128 MB
+  00012-meteorite_256-mirror-paper256-gamma3-kimg300-batch32-ada-resumecustom-fine
+    gamma=3.0, batch=32, kimg=300, resume
+    4 checkpoints, ~1128 MB
+  00013-meteorite_256-mirror-paper256-gamma3-kimg800-batch48-ada-resumecustom-fine
+    gamma=3.0, batch=48, kimg=800, resume
+    1 checkpoints, ~282 MB
+  00014-meteorite_256-mirror-paper256-gamma3-kimg800-batch32-ada-resumecustom-fine
+    gamma=3.0, batch=32, kimg=800, resume
+    9 checkpoints, ~2538 MB
+  00015-meteorite_256-mirror-paper256-gamma3-kimg2000-batch32-ada-resumecustom-fine
+    gamma=3.0, batch=32, kimg=2000, resume
+    26 checkpoints, ~7333 MB
+  00016-meteorite_256-mirror-paper256-gamma1-kimg1500-batch32-ada-resumecustom-fine
+    gamma=1.0, batch=32, kimg=1500, resume
+    20 checkpoints, ~5641 MB
+  00017-meteorite_256-mirror-paper256-gamma2-kimg550-batch32-ada-resumecustom-fine
+    gamma=2.0, batch=32, kimg=550, resume
+    8 checkpoints, ~2256 MB
+  00018-meteorite_256-mirror-paper256-gamma2-kimg550-batch64-ada-resumecustom-fine
+    gamma=2.0, batch=64, kimg=550, resume
+    8 checkpoints, ~2256 MB
+  00019-meteorite_256-mirror-paper256-gamma0.25-kimg2000-batch16-ada-resumecustom-fine
+    gamma=0.25, batch=16, kimg=2000, resume
+    3 checkpoints, ~846 MB
+
+=== FID RECORDS (eval_FID.tsv) ===
+
+  Total: 202 experiment records
+  Top 10 by FID:
+    FID= 11.5600  256-sampling-noise-floor
+    FID= 12.0085  covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp
+    FID= 12.0192  covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp
+    FID= 12.0300  same-distribution-baseline
+    FID= 12.0533  covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp
+    FID= 17.3247  covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp
+    FID= 17.3401  covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp
+    FID= 17.4419  covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp
+    FID= 17.5739  covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp
+    FID= 17.5800  size-1024
+
+=== KEY OUTPUT FILES ===
+
+  README.md                    2,857 B  Project guide
+  pyproject.toml                 507 B  uv project config
+  eval_FID.tsv                15,319 B  All FID records
+  .gitignore                     496 B  Git ignore rules
+
+training-runs/network-snapshot-avg-1280-1360-1440.pkl  Best averaged checkpoint (FID=42.29)
+
+=== DOCUMENTS ===
+
+  ./docs/log.md                                                  33,011 B
+  ./docs/optional_noise-estimator.md                              3,754 B
+  ./docs/plan.md                                                  6,803 B
+  ./docs/readme_1.md                                             14,512 B
+  ./docs/report.pdf                                            3,494,335 B
+  ./docs/report.typ                                              18,793 B
+  ./docs/assets/augment_p.png                                   557,828 B
+  ./docs/assets/dataset_distribution.png                         22,100 B
+  ./docs/assets/first_run.png                                  1,879,271 B
+  ./docs/assets/loss_curves.png                                  42,829 B
+  ./docs/assets/loss_curves_comparison.png                      103,273 B
+
+======================================================================
+END OF RECORD
+======================================================================

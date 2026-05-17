@@ -1,0 +1,203 @@
+FID	experiment	params	real_count	gen_count	dir
+11.5600	256-sampling-noise-floor	1k-vs-2682 meteorite256			
+12.0085	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+12.0192	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+12.0300	same-distribution-baseline	1k-vs-2682 raw			
+12.0533	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+17.3247	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+17.3401	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+17.4419	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+17.5739	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+17.5800	size-1024	centered+1024 vs raw			
+17.5907	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+17.6000	size-512	centered+512 vs raw			
+17.6995	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+17.7100	centered-only	centered vs raw			
+17.8550	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+17.8804	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+18.0018	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+18.7440	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+18.7976	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+18.8249	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+18.8766	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+18.9156	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+18.9890	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+19.0115	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+19.0702	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+19.0800	size-256	centered+256 vs raw			
+19.1318	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+19.1798	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+19.2371	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+19.2793	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+21.9800	offset-256	centered+256+offset vs raw			
+42.2885	hg_s1_c0.85_f0.9		2682	1000	evaluation_hg_s1_c0.85_f0.9
+42.2900	hierarchical-best	split1+c0.85+f0.9+noise=random+offset			
+42.6352	hg_s1_c0.95_f0.9		2682	1000	evaluation_hg_s1_c0.95_f0.9
+42.7656	hr_3_0.9_0.85	hierarchical	2682	1000	evaluation_hr_3_0.9_0.85
+43.1107	hg_s1_c0.9_f0.95		2682	1000	evaluation_hg_s1_c0.9_f0.95
+43.1199	nm_random	noise=random	2682	1000	evaluation_results_nm_random
+43.1200	noise-mode-random	snapshot-avg+trunc0.9+offset+noise=random			
+43.2506	hg_s1_c0.9_f0.85		2682	1000	evaluation_hg_s1_c0.9_f0.85
+43.4977	hg_s3_c0.85_f0.9		2682	1000	evaluation_hg_s3_c0.85_f0.9
+44.0403	avg_trunc0.9	trunc=0.9 snapshot-avg	2682	1000	evaluation_results_avg_trunc0.9
+44.2971	avg_trunc0.85	trunc=0.85 snapshot-avg	2682	1000	evaluation_results_avg_trunc0.85
+44.5900	offset-sequential	snapshot-avg+trunc0.9+sequential-offset			
+44.6023	offset	offset	2682	1000	evaluation_results_offset
+44.6630	hgrid_s1_c0.7_f0.9	hierarchical	2682	1000	evaluation_hgrid_s1_c0.7_f0.9
+44.6678	avg_trunc0.95	trunc=0.95 snapshot-avg	2682	1000	evaluation_results_avg_trunc0.95
+44.7210	hgrid_s1_c0.7_f0.85	hierarchical	2682	1000	evaluation_hgrid_s1_c0.7_f0.85
+44.9278	avg_trunc0.8	trunc=0.8 snapshot-avg	2682	1000	evaluation_results_avg_trunc0.8
+45.2652	hgrid_s1_c0.7_f0.75	hierarchical	2682	1000	evaluation_hgrid_s1_c0.7_f0.75
+45.4934	avg_trunc1.0	trunc=1.0 snapshot-avg	2682	1000	evaluation_results_avg_trunc1.0
+45.7447	sweep_trunc0.9	trunc=0.9	2682	1000	evaluation_sweep_trunc0.9
+46.4034	sweep_trunc0.8	trunc=0.8	2682	1000	evaluation_sweep_trunc0.8
+46.4582	hgrid_s1_c0.7_f0.8	hierarchical	2682	1000	evaluation_hgrid_s1_c0.7_f0.8
+46.6482	hier	hierarchical	2682	1000	evaluation_results_hier
+47.1268	hgrid_s1_c0.7_f0.7	hierarchical	2682	1000	evaluation_hgrid_s1_c0.7_f0.7
+47.7250	sweep_trunc1.0	trunc=1.0	2682	1000	evaluation_sweep_trunc1.0
+50.6095	g2_b32_400	gamma=2 batch=32	2682	1000	evaluation_g2_b32_400
+50.6100	g2sweep_trunc0.9	trunc=0.9 gamma=2	2682	1000	evaluation_g2sweep_trunc0.9
+50.7286	g2_b32_550	gamma=2 batch=32	2682	1000	evaluation_g2_b32_550
+50.9480	g2sweep_trunc0.85	trunc=0.85 gamma=2	2682	1000	evaluation_g2sweep_trunc0.85
+51.1554	mix	style-mix	2682	1000	evaluation_results_mix
+51.3889	g2sweep_trunc0.8	trunc=0.8 gamma=2	2682	1000	evaluation_g2sweep_trunc0.8
+51.4279	g2_b32_320	gamma=2 batch=32	2682	1000	evaluation_g2_b32_320
+51.4800	gamma1-1360k	gamma1+1360k+trunc0.7			
+51.4830	sweep_trunc0.7	trunc=0.7	2682	1000	evaluation_sweep_trunc0.7
+51.4844	g1_1360		2682	1000	evaluation_g1_1360
+51.6094	g2sweep_trunc0.95	trunc=0.95 gamma=2	2682	1000	evaluation_g2sweep_trunc0.95
+51.8010	g1_1200		2682	1000	evaluation_g1_1200
+51.8727	g1_1040		2682	1000	evaluation_g1_1040
+51.8896	g2_b64_550	gamma=2 batch=64	2682	1000	evaluation_g2_b64_550
+51.9534	g1_880		2682	1000	evaluation_g1_880
+52.0104	g1_1280		2682	1000	evaluation_g1_1280
+52.2325	g1_960		2682	1000	evaluation_g1_960
+52.3642	g1_720		2682	1000	evaluation_g1_720
+52.7509	g1_1440		2682	1000	evaluation_g1_1440
+52.7957	g1_1500		2682	1000	evaluation_g1_1500
+52.8942	g1_560		2682	1000	evaluation_g1_560
+52.9226	g1_1120		2682	1000	evaluation_g1_1120
+53.1698	2000k_1440		2682	1000	evaluation_2000k_1440
+53.1700	gamma3-1440k	gamma3+1440k+trunc0.7			
+53.2156	2000k_1920		2682	1000	evaluation_2000k_1920
+53.2909	2000k_1840		2682	1000	evaluation_2000k_1840
+53.3488	g1_480		2682	1000	evaluation_g1_480
+53.3493	g2_b32_480	gamma=2 batch=32	2682	1000	evaluation_g2_b32_480
+53.3683	g1_240		2682	1000	evaluation_g1_240
+53.3798	g1_160		2682	1000	evaluation_g1_160
+53.3863	g2_b64_483	gamma=2 batch=64	2682	1000	evaluation_g2_b64_483
+53.3990	g1_400		2682	1000	evaluation_g1_400
+53.4759	g2_b64_322	gamma=2 batch=64	2682	1000	evaluation_g2_b64_322
+53.4811	g2sweep_trunc1.0	trunc=1.0 gamma=2	2682	1000	evaluation_g2sweep_trunc1.0
+53.5005	g2sweep_trunc0.75	trunc=0.75 gamma=2	2682	1000	evaluation_g2sweep_trunc0.75
+53.5725	g1_320		2682	1000	evaluation_g1_320
+53.7940	g1_800		2682	1000	evaluation_g1_800
+53.8138	g2_b64_161	gamma=2 batch=64	2682	1000	evaluation_g2_b64_161
+53.8206	g2_b64_403	gamma=2 batch=64	2682	1000	evaluation_g2_b64_403
+53.9201	2000k_1760		2682	1000	evaluation_2000k_1760
+54.2212	g2_b32_160	gamma=2 batch=32	2682	1000	evaluation_g2_b32_160
+54.2407	2000k_2000		2682	1000	evaluation_2000k_2000
+54.4083	g1_80		2682	1000	evaluation_g1_80
+54.4848	g2_b64_241	gamma=2 batch=64	2682	1000	evaluation_g2_b64_241
+54.5081	g2_b32_80	gamma=2 batch=32	2682	1000	evaluation_g2_b32_80
+54.5233	2000k_1680		2682	1000	evaluation_2000k_1680
+54.7512	g2_b32_240	gamma=2 batch=32	2682	1000	evaluation_g2_b32_240
+54.7700	2000k_1520		2682	1000	evaluation_2000k_1520
+54.9201	2000k_1360		2682	1000	evaluation_2000k_1360
+54.9977	g1_640		2682	1000	evaluation_g1_640
+55.0927	2000k_1600		2682	1000	evaluation_2000k_1600
+55.5916	2000k_800		2682	1000	evaluation_2000k_800
+55.5955	2000k_720		2682	1000	evaluation_2000k_720
+55.8419	2000k_960		2682	1000	evaluation_2000k_960
+55.8809	2000k_1120		2682	1000	evaluation_2000k_1120
+56.3347	2000k_1040		2682	1000	evaluation_2000k_1040
+56.5799	g2sweep_trunc0.7	trunc=0.7 gamma=2	2682	1000	evaluation_g2sweep_trunc0.7
+56.9889	2000k_640		2682	1000	evaluation_2000k_640
+57.0796	2000k_480		2682	1000	evaluation_2000k_480
+57.2259	2000k_1280		2682	1000	evaluation_2000k_1280
+57.2655	2000k_1200		2682	1000	evaluation_2000k_1200
+57.3220	2000k_560		2682	1000	evaluation_2000k_560
+57.3548	2000k_880		2682	1000	evaluation_2000k_880
+57.8096	2000k_400		2682	1000	evaluation_2000k_400
+58.0276	g2_b64_80	gamma=2 batch=64	2682	1000	evaluation_g2_b64_80
+58.6667	2000k_320		2682	1000	evaluation_2000k_320
+58.7708	2000k_160		2682	1000	evaluation_2000k_160
+59.1769	2000k_240		2682	1000	evaluation_2000k_240
+59.2023	A2_ext_32_800k_640	staircase	2682	1000	evaluation_results_A2_ext_32_800k_640
+59.9801	sweep_trunc0.6	trunc=0.6	2682	1000	evaluation_sweep_trunc0.6
+60.5034	g2sweep_trunc0.65	trunc=0.65 gamma=2	2682	1000	evaluation_g2sweep_trunc0.65
+61.2162	2000k_80		2682	1000	evaluation_2000k_80
+61.5865	A2_ext_32_800k_560	staircase	2682	1000	evaluation_results_A2_ext_32_800k_560
+62.6370	A2_ext_32_800k_480	staircase	2682	1000	evaluation_results_A2_ext_32_800k_480
+63.1706	A2_ext_32_800k_400	staircase	2682	1000	evaluation_results_A2_ext_32_800k_400
+63.4467	A2_ext_32_800k_320	staircase	2682	1000	evaluation_results_A2_ext_32_800k_320
+65.0433	A2_ext_32_800k_80	staircase	2682	1000	evaluation_results_A2_ext_32_800k_80
+65.0632	A2_ext_32_800k_160	staircase	2682	1000	evaluation_results_A2_ext_32_800k_160
+65.6713	g2sweep_trunc0.6	trunc=0.6 gamma=2	2682	1000	evaluation_g2sweep_trunc0.6
+65.7077	A2_ext_32_800k_240	staircase	2682	1000	evaluation_results_A2_ext_32_800k_240
+66.2718	A2_ext_32_300	staircase +32k	2682	1000	evaluation_results_A2_ext_32_300
+67.2696	archive_round2_000600	archive	2682	1000	./evaluation_results/round2_000600/fid_metrics.json
+67.2927	archive_round1_000806	archive	2682	1000	./evaluation_results/round1_000806/fid_metrics.json
+68.6086	A2_ext_48_300	staircase +48k	2682	1000	evaluation_results_A2_ext_48_300
+68.8565	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+69.7538	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+70.0600	size-128	centered+128 vs raw			
+70.1525	A2_ext_48_201	staircase +48k	2682	1000	evaluation_results_A2_ext_48_201
+70.1831	stair_A2_300	staircase staircase +300k	2682	1000	evaluation_results_stair_A2_300
+70.9401	A2_ext_32_100	staircase +32k	2682	1000	evaluation_results_A2_ext_32_100
+71.5001	A2_ext_32_200	staircase	2682	1000	evaluation_results_A2_ext_32_200
+71.5651	covmean, _ = linalg.sqrtm(sigma_real @ sigma_generated, disp	fid_experiment	0	0	
+71.5687	A2_ext_48_100	staircase +48k	2682	1000	evaluation_results_A2_ext_48_100
+71.7592	g2sweep_trunc0.55	trunc=0.55 gamma=2	2682	1000	evaluation_g2sweep_trunc0.55
+72.9500	stair_A2_201	staircase staircase +201k	2682	1000	evaluation_results_stair_A2_201
+73.7873	archive_round1_001008	archive	2682	1000	./evaluation_results/round1_001008/fid_metrics.json
+74.3836	stair_A2_100	staircase staircase +100k	2682	1000	evaluation_results_stair_A2_100
+74.8232	sweep_trunc0.5	trunc=0.5	2682	1000	evaluation_sweep_trunc0.5
+75.2464	archive_round1_000604	archive	2682	1000	./evaluation_results/round1_000604/fid_metrics.json
+75.4945	stair_B2_300	staircase staircase +300k	2682	1000	evaluation_results_stair_B2_300
+77.6423	stair_A1_300	staircase staircase +300k	2682	1000	evaluation_results_stair_A1_300
+79.2807	stair_B2_201	staircase staircase +201k	2682	1000	evaluation_results_stair_B2_201
+79.3620	stair_B1_201	staircase staircase +201k	2682	1000	evaluation_results_stair_B1_201
+79.4892	snapshot-001209_trunc0.7	trunc=0.7 snapshot-avg	2682	1000	evaluation_results_snapshot-001209_trunc0.7
+79.4900	gamma10-1209k	gamma10+1209k+trunc0.7			
+79.5353	g2sweep_trunc0.5	trunc=0.5 gamma=2	2682	1000	evaluation_g2sweep_trunc0.5
+79.5859	stair_B1_300	staircase staircase +300k	2682	1000	evaluation_results_stair_B1_300
+81.1533	stair_A1_201	staircase staircase +201k	2682	1000	evaluation_results_stair_A1_201
+81.5705	stair_B2_100	staircase staircase +100k	2682	1000	evaluation_results_stair_B2_100
+82.0628	stair_A1_100	staircase staircase +100k	2682	1000	evaluation_results_stair_A1_100
+82.8174	stair_B1_100	staircase staircase +100k	2682	1000	evaluation_results_stair_B1_100
+83.6156	finetune_R2_000403	finetune	2682	1000	evaluation_results_finetune_R2_000403
+83.9619	snapshot-001411_trunc0.7	trunc=0.7 snapshot-avg	2682	1000	evaluation_results_snapshot-001411_trunc0.7
+84.4960	finetune_R2_000420	finetune	2682	1000	evaluation_results_finetune_R2_000420
+86.4409	finetune_R1_000504	finetune	2682	1000	evaluation_results_finetune_R1_000504
+87.1092	finetune_R1_000302	finetune	2682	1000	evaluation_results_finetune_R1_000302
+87.3770	finetune_R1_000403	finetune	2682	1000	evaluation_results_finetune_R1_000403
+89.2366	finetune_R2_000302	finetune	2682	1000	evaluation_results_finetune_R2_000302
+90.8152	archive_round0_000604	archive	2682	1000	./evaluation_results/round0_000604/fid_metrics.json
+91.5013	archive_round2_000400	archive	2682	1000	./evaluation_results/round2_000400/fid_metrics.json
+94.4722	archive_round0_000806	archive	2682	1000	./evaluation_results/round0_000806/fid_metrics.json
+96.0192	finetune_R1_000201	finetune	2682	1000	evaluation_results_finetune_R1_000201
+97.6570	finetune_R1_000100	finetune	2682	1000	evaluation_results_finetune_R1_000100
+101.3732	archive_round0_001008	archive	2682	1000	./evaluation_results/round0_001008/fid_metrics.json
+104.4270	snapshot-001209_trunc0.5	trunc=0.5 snapshot-avg	2682	1000	evaluation_results_snapshot-001209_trunc0.5
+106.2159	finetune_R2_000201	finetune	2682	1000	evaluation_results_finetune_R2_000201
+112.3255	snapshot-001411_trunc0.5	trunc=0.5 snapshot-avg	2682	1000	evaluation_results_snapshot-001411_trunc0.5
+112.3690	archive_round0_000403	archive	2682	1000	./evaluation_results/round0_000403/fid_metrics.json
+119.7464	snapshot-000806_trunc0.7	trunc=0.7 snapshot-avg	2682	1000	evaluation_results_snapshot-000806_trunc0.7
+144.4778	snapshot-001209_trunc0.3	trunc=0.3 snapshot-avg	2682	1000	evaluation_results_snapshot-001209_trunc0.3
+157.0694	snapshot-000806_trunc0.5	trunc=0.5 snapshot-avg	2682	1000	evaluation_results_snapshot-000806_trunc0.5
+162.1205	snapshot-001411_trunc0.3	trunc=0.3 snapshot-avg	2682	1000	evaluation_results_snapshot-001411_trunc0.3
+163.0394	finetune_R2_000100	finetune	2682	1000	evaluation_results_finetune_R2_000100
+169.1507	snapshot-000604_trunc0.7	trunc=0.7 snapshot-avg	2682	1000	evaluation_results_snapshot-000604_trunc0.7
+172.0953	snapshot-001008_trunc0.7	trunc=0.7 snapshot-avg	2682	1000	evaluation_results_snapshot-001008_trunc0.7
+193.7675	snapshot-000604_trunc0.5	trunc=0.5 snapshot-avg	2682	1000	evaluation_results_snapshot-000604_trunc0.5
+193.9245	snapshot-001008_trunc0.5	trunc=0.5 snapshot-avg	2682	1000	evaluation_results_snapshot-001008_trunc0.5
+215.9990	snapshot-000806_trunc0.3	trunc=0.3 snapshot-avg	2682	1000	evaluation_results_snapshot-000806_trunc0.3
+228.2342	snapshot-001008_trunc0.3	trunc=0.3 snapshot-avg	2682	1000	evaluation_results_snapshot-001008_trunc0.3
+235.4325	snapshot-000604_trunc0.3	trunc=0.3 snapshot-avg	2682	1000	evaluation_results_snapshot-000604_trunc0.3
+254.0647	snapshot-000403_trunc0.7	trunc=0.7 snapshot-avg	2682	1000	evaluation_results_snapshot-000403_trunc0.7
+283.1633	snapshot-000403_trunc0.5	trunc=0.5 snapshot-avg	2682	1000	evaluation_results_snapshot-000403_trunc0.5
+325.6657	snapshot-000403_trunc0.3	trunc=0.3 snapshot-avg	2682	1000	evaluation_results_snapshot-000403_trunc0.3
+347.4911	snapshot-000201_trunc0.7	trunc=0.7 snapshot-avg	2682	1000	evaluation_results_snapshot-000201_trunc0.7
+368.3293	snapshot-000201_trunc0.5	trunc=0.5 snapshot-avg	2682	1000	evaluation_results_snapshot-000201_trunc0.5
+399.4074	snapshot-000201_trunc0.3	trunc=0.3 snapshot-avg	2682	1000	evaluation_results_snapshot-000201_trunc0.3

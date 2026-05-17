@@ -4,12 +4,10 @@ Assignment3.zip
 __pycache__/
 meteorite*/
 
-
 # log
 training_output.log
 generated/
 wandb/
-DDPM/
 tmp/
 generated_pictures/
 meteorite_centered/
@@ -22,8 +20,24 @@ evaluation*/
 my-autoresearch/
 training-runs/
 fid_experiments/
-stylegan2-ada-pytorch/
 archive.zip
 meteorite.zip
-inception_v3_google-0cc3c7bd.pth 
-output.zip
+output.zip# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+
+# Data
+generated_*/
+evaluation_*/
+training-runs/0000[0-9]-*/
+training-runs/archives/
+training-runs/test/
+tmp/
+my-autoresearch/
+
+# Reports
+
+# System
+.DS_Store
