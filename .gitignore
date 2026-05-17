@@ -1,16 +1,24 @@
 # dataset
-meteorite.zip
-meteorite/
-meteorite_384/
-meteorite_256/
-meteorite_512/
+data/
 Assignment3.zip
-meteorite_centered/
+__pycache__/
+meteorite*/
+
 
 # log
-training-runs/
 training_output.log
 generated/
 wandb/
-evaluation_results/
 DDPM/
+tmp/
+generated_pictures/
+meteorite_centered/
+generated*/
+meteorite/
+
+evaluation_results/
+evaluation*/
+
+my-autoresearch/
+training-runs/
+fid_experiments/

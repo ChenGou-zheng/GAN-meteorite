@@ -19,8 +19,24 @@
 asst3/
 ├── meteorite/              # 原始图片 (2682张, 尺寸不一, 393MB)
 ├── meteorite.zip           # 官方预处理的 512×512 训练集 (2GB)
+├── meteorite_256/          # 256×256 训练集 (2682张 PNG, 带white pad)
 ├── meteorite_512/          # 从 zip 解压的 512×512 PNG (2682张, 439MB)
+├── meteorite_centered/     # 居中处理后的图片 (2682张 PNG, 256×256)
+├── meteorite_offsets.json  # 陨石偏离中心偏移量记录
 ├── stylegan2-ada-pytorch/  # StyleGAN2-ADA 官方代码 (含自定义 CUDA 扩展)
+├── data/              # 生成图片目录
+│   ├── generated_pictures_round0_000403/
+│   ├── generated_pictures_round0_000604/
+│   ├── generated_pictures_round0_000806/
+│   ├── generated_pictures_round0_001008/
+│   ├── generated_pictures_round1_000604/
+│   ├── generated_pictures_round1_000806/
+│   ├── generated_pictures_round1_001008/
+│   ├── generated_pictures_round2_000400/
+│   └── generated_pictures_round2_000600/
+├── evaluation_results/     # FID 评估结果
+│   ├── round0_000604/fid_metrics.json
+│   └── round1_001008/fid_metrics.json
 ├── DDPM/                   # 实验课 DDPM 实现 (纯 PyTorch, 对照组)
 │   ├── models/
 │   │   ├── unet.py         # U-Net 架构 (6 层, Flash Attention)
@@ -30,10 +46,16 @@ asst3/
 ├── plan.md                 # 任务指南 (目标: 最小化 FID)
 ├── train_stylegan2.py      # StyleGAN2-ADA 训练封装脚本
 ├── run_train.sh            # 训练启动脚本 (setsid 分离)
-├── run_generation.py       # 图像生成脚本
+├── run_train_256.sh        # 256×256 训练启动脚本
+├── run_resume_256.sh       # 续训脚本
+├── run_generation.py       # 图像生成脚本 (自动选最新 checkpoint)
+├── run_generation_offset.py # 图像生成脚本 (支持 offset 后处理)
+├── center_meteorite.py     # 陨石居中检测 + offset 记录脚本
 ├── evaluate_fid.py         # FID 评估脚本
 ├── inception_v3_google-0cc3c7bd.pth  # FID 使用的 Inception 权重
 ├── training-runs/          # 训练输出目录
+│   ├── 00000-meteorite_256-mirror-stylegan2-gamma10-kimg5000-batch48-ada/
+│   └── 00001-meteorite_256-mirror-stylegan2-gamma3-kimg2000-batch48-ada-.../
 └── training_output.log     # 训练 stdout 日志
 ```
 
@@ -375,14 +397,107 @@ StyleGAN2-ADA 推荐: 小数据集 (<5k) 5000-10000 kimg; 迁移学习 500-2000 
 
 ## 图片生成 & FID 评估
 
-训练完成后:
+### 基本生成
 
 ```bash
-# 生成 1000 张图片
+# 生成 1000 张图片 (自动选择最新 checkpoint)
 python run_generation.py
 
-# 评估 FID (需要有 generated_pictures/ 和 meteorite/ 目录)
+# 评估 FID (默认读 data/meteorite/ 和 generated_pictures/)
 python evaluate_fid.py
+```
+
+### 指定 checkpoint 生成
+
+```bash
+python stylegan2-ada-pytorch/generate.py \
+    --network=training-runs/00000-.../network-snapshot-001008.pkl \
+    --seeds=0-999 --trunc=0.7 \
+    --outdir=./generated_pictures_round0_001008
+```
+
+### FID 评估命令
+
+```bash
+python evaluate_fid.py \
+    --real-dir=./meteorite \
+    --generated-dir=./generated_pictures_round0_001008 \
+    --output-dir=./evaluation_results/round0_001008
+```
+
+### 当前 FID 结果
+
+| Round | kimg | FID | 备注 |
+|-------|------|-----|------|
+| 00000 | 000604 | 90.82 | 首轮训练，gamma=10，早期(欠训练+开始过拟合) |
+| 00001 | 001008 | 73.79 | 从 Round 00000 kimg=1008 接续，gamma=3，防过拟合 |
+
+### 陨石居中技术 (Centering Trick)
+
+真实图片中陨石不在图像正中心（offset 均值 `dx=-4.4±20.1 px, dy=-2.3±20.3 px`），而 StyleGAN 倾向于将物体生成在画面中心。这种位置分布不匹配会抬高 FID。
+
+**解决思路：**
+1. 将真实图片的陨石统一居中 → `meteorite_centered/`
+2. 记录每张图的偏移量 → `meteorite_offsets.json`
+3. 生成图片时可选择施加相同的 offset → 分布对齐
+
+#### Step 1: 居中检测 & 记录 offset
+
+```bash
+python center_meteorite.py
+# 输入: meteorite/ (2682张原始图片)
+# 输出: meteorite_centered/ (2682张居中 256×256 PNG)
+# 输出: meteorite_offsets.json (每张图的 dx, dy)
+```
+
+**检测算法：**
+- 将原图 resize 到 256×256 (保持宽高比, white pad, BICUBIC)
+- 转灰度 → Otsu 阈值分割 (陨石=暗前景, 背景=亮)
+- 形态学开运算 (disk=3) 去噪 → 取最大连通域
+- 计算质心 `(cx, cy)` → offset `dx = cx - 128, dy = cy - 128`
+- 记录原始分辨率 `orig_width, orig_height` 到 offsets 文件
+
+#### Step 2: 生成图片 + 可选 offset
+
+```bash
+# 无 offset (生成图保持居中)
+python run_generation_offset.py \
+    --network=training-runs/00001-...-fine/network-snapshot-001008.pkl \
+    --outdir=./generated_round1_no_offset --seeds=1000 --trunc=0.7
+
+# 应用 offset (生成图模拟真实图的偏离分布)
+python run_generation_offset.py \
+    --network=training-runs/00001-...-fine/network-snapshot-001008.pkl \
+    --outdir=./generated_round1_with_offset --seeds=1000 --trunc=0.7 \
+    --offsets-file=./meteorite_offsets.json \
+    --offset-mode=sequential
+```
+
+`--offset-mode` 选项:
+- `sequential`: 按文件名顺序一一对应施加 offset（推荐，保持一致性）
+- `random`: 从 offset 分布中随机采样（测试分布统计特征匹配）
+
+#### Step 3: 对比评估
+
+| 实验 | 真实图片 | 生成图片 | 目的 |
+|------|----------|----------|------|
+| 基线 | `meteorite/` | 无 offset | 原始 FID |
+| 居中 | `meteorite_centered/` | 无 offset | 验证居中对 FID 改善 |
+| offset 匹配 | `meteorite/` | 有 offset (sequential) | 原始真实图 + offset 模拟 |
+| random offset | `meteorite/` | 有 offset (random) | 仅分布统计匹配 |
+
+```bash
+# 居中评估
+python evaluate_fid.py \
+    --real-dir=./meteorite_centered \
+    --generated-dir=./generated_round1_no_offset \
+    --output-dir=./evaluation_results/centered
+
+# offset 匹配评估
+python evaluate_fid.py \
+    --real-dir=./meteorite \
+    --generated-dir=./generated_round1_with_offset \
+    --output-dir=./evaluation_results/with_offset
 ```
 
 ## 关键代码修改
@@ -400,6 +515,14 @@ python evaluate_fid.py
 
 第 107 行: `class_name` → `MemoryCachedDataset`
 第 108 行: `num_workers=2`
+
+### `center_meteorite.py` (新建)
+
+Otsu 前景检测 + 最大连通域质心 + 仿射平移居中 + offset JSON 记录。
+
+### `run_generation_offset.py` (新建)
+
+包装风格生成 + 可选 offset 后处理 (sequential / random)。
 
 ## DDPM (扩散模型) 方案分析
 
@@ -507,12 +630,68 @@ DDPM 适合在 **128×128** 或 **256×256** 分辨率下作为 **对照组**：
 
 - [x] 制作 meteorite_256/ 数据集 (2682×256×256 PNG)
 - [x] 批量验证 batch=48→56→64 (48 最优, 56 OOM)
-- [ ] 启动正式训练 (`run_train_256.sh` + setsid)
-- [ ] 训练完成后用最佳 snapshot 生成 1000 张图片
+- [x] 训练 Round 00000 (256×256, gamma=10, kimg=3822)
+- [x] 训练 Round 00001 (续训, gamma=3, 防过拟合, kimg=1112+)
+- [x] FID 评估 (round0_000604: 90.82, round1_001008: 73.79)
+- [x] 陨石居中检测 + offset 记录 (center_meteorite.py)
+- [x] offset 可选生成脚本 (run_generation_offset.py)
+- [ ] 居中 + offset 四组对比 FID 评估
 - [ ] DDPM 128×128 对照组训练 (~12h)
-- [ ] 运行 `evaluate_fid.py`
 - [ ] 制作九宫格可视化
 - [ ] 撰写 report.pdf (含方法对比分析)
+
+## 训练方式
+
+重启流程：无额外操作
+训练中断后重启不需要特殊处理，因为：
+
+- checkpoint 存在且有价值（如 kimg>500 的 .pkl, 用 --resume=<path>.pkl 续训
+- 无 checkpoint 或仅初始快照（当前情况）: 当前 network-snapshot-000000.pkl 是 kimg=0 的初始模型（相当于 torch.randn 权重），续训它等于重来。GPU 已清零，代码已回退最优配置，直接启动即可。
+
+# 确认进程存活
+ps aux | grep train.py | grep -v grep | awk '{print $2, $10}'
+# 查看最新 tick
+tail -1 training-runs/00000-*/stats.jsonl | python3 -c "
+import sys,json; d=json.load(sys.stdin)
+k=d['Progress/kimg']['mean']; h=d['Timing/total_hours']['mean']
+print(f'tick={d[\"Progress/tick\"][\"mean\"]:.0f} kimg={k:.1f} s/k={d[\"Timing/sec_per_kimg\"][\"mean\"]:.0f} ETA={5000/k*h:.0f}h VRAM={d[\"Resources/peak_gpu_mem_gb\"][\"mean\"]:.1f}GB')
+"
+
+chmod +x run_train_256.sh
+source
+setsid ./run_train_256.sh > training_output.log 2>&1 &
+
+已修复。加了 PYTORCH_ALLOC_CONF=expandable_segments:True——之前 23.02GB 中 4.93GB 是碎片浪费（"reserved but unallocated"），这个参数让分配器用弹性段替代固定块，消除碎片。
+
+## 新增脚本
+
+### `center_meteorite.py` — 陨石居中检测与 offset 记录
+
+**依赖**: `numpy`, `Pillow`, `scikit-image`, `scipy`, `tqdm`
+
+**算法流程**:
+1. `resize_with_white_padding()` — 将原图 resize 到 256×256（`ImageOps.contain` + BICUBIC + 白色画布），与训练数据预处理一致
+2. `find_meteorite_offset()` — 灰度 → Otsu 阈值 → `skimage.morphology.opening(disk=3)` 去噪 → `skimage.measure.label` 连通域 → 最大连通域质心 `(cx, cy)` → `dx=cx-128, dy=cy-128`
+3. `shift_image()` — PIL `Image.transform(AFFINE)` 平移图像居中，`fillcolor="white"`
+4. 保存居中图到 `meteorite_centered/`，记录 offsets 到 `meteorite_offsets.json`
+
+**offset 统计**:
+| 指标 | dx (px) | dy (px) |
+|------|---------|---------|
+| mean | -4.4 | -2.3 |
+| std | 20.1 | 20.3 |
+| min | -98.8 | -105.0 |
+| max | 90.6 | 110.9 |
+
+### `run_generation_offset.py` — 支持 offset 后处理的生成脚本
+
+**流程**:
+1. 调用 `stylegan2-ada-pytorch/generate.py` 生成基础图片
+2. 若指定 `--offsets-file`，加载 offset 列表，对每张图执行 PIL `Image.transform(AFFINE)` 施加 (dx, dy) 偏移
+3. `--offset-mode=sequential` 按序一一对应；`--offset-mode=random` 随机采样
+
+**与 `run_generation.py` 的区别**: `run_generation.py` 自动选最新 checkpoint 且无 offset；`run_generation_offset.py` 需显式指定 `--network`，支持可选 `--offsets-file`。
+
 
 ## 训练方式
 
@@ -590,3 +769,16 @@ python evaluate_fid.py \
     --real-dir=./meteorite \
     --generated-dir=./generated/generated_pictures_round2_000400 \
     --output-dir=./evaluation_results/round2_000400
+
+
+`img.resize((W,H), Image.LANCZOS)` 是 Pillow 库（PIL）提供的高质量**重采样算法**，直接调用即用，底层原理是**计算目标像素在原图的采样位置，通过 Lanczos 插值核（一种 sinc 函数加窗）加权平均周边像素**，从而获得平滑的缩放结果。
+
+
+python stylegan2-ada-pytorch/dataset_tool.py \
+    --source ./meteorite_centered \
+    --dest ./data/meteorite_256 \
+    --width 256 \
+    --height 256 \
+    --max-images 2682
+
+应该控制好底层原理.

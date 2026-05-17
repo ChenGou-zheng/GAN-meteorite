@@ -1,3 +1,6 @@
+#!/bin/bash
+cd "$(dirname "$0")/.."  # 切换到项目根目录, 这个只有在单级目录结构下才有效
+
 # 从已有的 .pkl checkpoint 续训
 # CHECKPOINT = checkpoint 路径
 # NEW_KIMG   = 本次续训的 kimg 总数 (新训练量, 从 0 开始计数)

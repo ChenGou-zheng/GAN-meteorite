@@ -17,7 +17,7 @@ from PIL import Image
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_GENERATE_SCRIPT = SCRIPT_DIR / "stylegan2-ada-pytorch" / "generate.py"
-DEFAULT_OFFSETS_FILE = SCRIPT_DIR / "meteorite_offsets.json"
+DEFAULT_OFFSETS_FILE = SCRIPT_DIR / "data" / "meteorite_offsets.json"
 DEFAULT_OUTDIR = SCRIPT_DIR / "generated_pictures"
 DEFAULT_SEEDS = 1000
 DEFAULT_TRUNC = 0.7

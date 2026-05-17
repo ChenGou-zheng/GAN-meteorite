@@ -1,4 +1,5 @@
 #!/bin/bash
+cd "$(dirname "$0")/.."  # 切换到项目根目录, 这个只有在单级目录结构下才有效
 source /opt/venv/bin/activate
 export CUDA_HOME=/usr/local/cuda-12.8
 export LD_LIBRARY_PATH=/opt/venv/lib/python3.12/site-packages/torch/lib:$LD_LIBRARY_PATH
