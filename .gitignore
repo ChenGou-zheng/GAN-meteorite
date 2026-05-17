@@ -22,3 +22,8 @@ evaluation*/
 my-autoresearch/
 training-runs/
 fid_experiments/
+stylegan2-ada-pytorch/
+archive.zip
+meteorite.zip
+inception_v3_google-0cc3c7bd.pth 
+output.zip
